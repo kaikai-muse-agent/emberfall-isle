@@ -69,7 +69,7 @@ export const TITLE = {
     ctx.fillText('Seven nights. One fire. Survive the dark.', cx, H * 0.2 + 104);
     // Real system list, two columns.
     const feats = [
-      '14 Resources', '12 Buildables', '8 Foods', '10 Creatures',
+      '14 Resources', '17 Buildables', '8 Foods', '12 Creatures',
       '6-State AI', '12 Upgrades', '16 Feats', '7 Nights + Endless',
     ];
     ctx.font = '17px Georgia, serif';
