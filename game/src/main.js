@@ -100,18 +100,42 @@ function handleClicks() {
 }
 
 function drawTitleScreen(vw, vh, t) {
-  const scr = SCREENS.title;
-  if (scr && scr.draw) scr.draw(ctx, vw, vh, state, t);
-  else {
-    ctx.fillStyle = '#101a33'; ctx.fillRect(0, 0, vw, vh);
-    ctx.fillStyle = '#ff9a2e'; ctx.font = 'bold 54px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('EMBERFALL ISLE', vw / 2, vh * 0.3);
+  // Main owns the title screen outright: one tagline, one system line, three buttons.
+  // (screens/title.js ships as the title module in the dossier; its art is not layered here
+  // to avoid doubled buttons and overlapping taglines.)
+  const g = ctx.createLinearGradient(0, 0, 0, vh);
+  g.addColorStop(0, '#1a2440'); g.addColorStop(0.55, '#4a2a4a'); g.addColorStop(1, '#e86a3c');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, vw, vh);
+  // Stars.
+  ctx.fillStyle = 'rgba(255,255,255,0.8)';
+  for (let i = 0; i < 90; i++) {
+    const x = (i * 137.5) % vw, y = (i * 89.3) % (vh * 0.5);
+    ctx.fillRect(x, y, 2, 2);
   }
+  // Ember dots drifting up.
+  ctx.fillStyle = 'rgba(255,154,46,0.9)';
+  for (let i = 0; i < 24; i++) {
+    const x = (i * 211.7 + t * 12) % vw;
+    const y = vh * 0.7 - ((i * 53.1 + t * 30) % (vh * 0.6));
+    ctx.fillRect(x, y, 3, 3);
+  }
+  // Hills.
+  ctx.fillStyle = '#1d3320';
+  ctx.beginPath(); ctx.moveTo(0, vh * 0.82);
+  ctx.quadraticCurveTo(vw * 0.3, vh * 0.68, vw * 0.6, vh * 0.82);
+  ctx.quadraticCurveTo(vw * 0.85, vh * 0.92, vw, vh * 0.8);
+  ctx.lineTo(vw, vh); ctx.lineTo(0, vh); ctx.closePath(); ctx.fill();
   ctx.save();
   ctx.textAlign = 'center';
+  ctx.fillStyle = '#ff9a2e';
+  ctx.font = 'bold 64px sans-serif';
+  ctx.fillText('EMBERFALL ISLE', vw / 2, vh * 0.26);
   ctx.fillStyle = '#e8e0c8';
-  ctx.font = '16px sans-serif';
-  ctx.fillText('Outlast 7 nights on a drowning shore — ' + COUNTS.resources + ' resources · ' + COUNTS.buildings + ' buildables · ' + COUNTS.foods + ' foods · ' + COUNTS.creatures + ' creatures · 6-state stalker AI · 12 camp upgrades · 16 feats · endless mode', vw / 2, vh * 0.3 + 36);
+  ctx.font = '17px sans-serif';
+  ctx.fillText('Outlast 7 nights on a drowning shore — ' + COUNTS.resources + ' resources · ' + COUNTS.buildings + ' buildables · ' + COUNTS.foods + ' foods · ' + COUNTS.creatures + ' creatures · 6-state stalker AI · ' + COUNTS.upgrades + ' camp upgrades · ' + COUNTS.feats + ' feats · endless mode', vw / 2, vh * 0.26 + 36);
+  ctx.font = '14px sans-serif';
+  ctx.fillStyle = '#ffd23e';
+  ctx.fillText('Ash wakes on a burning shore. Keep the fire lit.', vw / 2, vh * 0.26 + 62);
   ctx.restore();
   button(ctx, vw / 2 - 110, vh * 0.55, 220, 48, 'BEGIN THE FIRST NIGHT', () => { state.screen = 'game'; ensureAudio(); });
   button(ctx, vw / 2 - 110, vh * 0.55 + 60, 220, 48, 'HOW TO SURVIVE', () => { state.screen = 'howto'; });
