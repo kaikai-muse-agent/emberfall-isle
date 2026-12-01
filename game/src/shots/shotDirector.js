@@ -57,6 +57,42 @@ function placeCreature(state, id, gx, gy, cstate, icon, intent) {
   state.creatures.push(c);
 }
 
+// Trade-off pair (v6): the same camp at dusk and at night, one choice apart.
+// Wood is the game's real dual-use resource: Night 2's step feeds the fire
+// with 2 coal or 4 wood (nights/night2.js); Night 3's goal spends 16 wood
+// on a wall ring, 2 wood a section (nights/night3.js). Same day, same run,
+// same stats (so the score reads identical) — the only differences are the
+// choice and its price. Staged with the game's own words only: the banners
+// quote Night 2's feed step and Night 3's goalText verbatim, and the night
+// banner uses main.js nightEvents' real format ('NIGHT 3 — THEY COME').
+// The fire itself does not change size with fuel (campfire.js draws a fixed
+// flame; render.js light holes use the static lightRadius) — the fire's
+// change of state is carried by the dusk-to-night lighting, not a faked
+// bigger flame. Wood reaches the hotbar by the real route: the backpack
+// screen's 'R to move to hotbar' (screens/inventory.js).
+function tradeCamp(state) {
+  const cx = 48, cy = 48;
+  const put = (id, dx, dy, level) => state.buildings.push({ id, gx: cx + dx, gy: cy + dy, level: level || 1, hp: 100 });
+  put('campfire', 0, 0);
+  put('workbench', -2, -1);
+  put('chest', 2, -1);
+  put('bed', -2, 1);
+  put('farmPlot', 2, 1); put('farmPlot', 3, 1); put('farmPlot', 2, 2);
+  put('lantern', -3, -2); put('lantern', 3, -2); put('lantern', -3, 2); put('lantern', 3, 2);
+  // Full ring with ONE gate facing the meadow (east), as Night 3 asks:
+  // 'Raise the ring, leaving one gate facing the meadow.'
+  for (let x = -4; x <= 4; x++) { put('wall', x, -3); put('wall', x, 3); }
+  for (let y = -2; y <= 2; y++) { put('wall', -4, y); if (y !== 0) put('wall', 4, y); }
+  put('watchtower', 5, -3);
+  state.flags.campfireLit = true;
+  // Same run, same stats in both panels: Day 3, score 1241 like the camp scene.
+  state.stats.gathered = 128;
+  state.stats.crafted = 7;
+  state.stats.built = 24;
+  state.stats.kills = 4;
+  state.stats.nightsSurvived = 2;
+}
+
 export const SCENES = {
   // Cover: dusk base defence — 6+ buildings, farm, wall, lanterns, player, HUD,
   // gathered drops, a threat (Night Stalker) closing in with '!' icon.
@@ -163,6 +199,50 @@ export const SCENES = {
     state.fx.banner = 'STORM NIGHT';
     state.fx.bannerSub = 'Lightning walks the ridge — stay near the fire.';
     state.fx.bannerT = 999;
+  },
+  // BEFORE — the choice, dusk: fire hungry (fuel 25), ring open at the gate,
+  // 8 wood in the hotbar, the pack circling outside at the treeline.
+  tradeBefore(state) {
+    state.time = 0.66; state.day = 3; state.weather = 'clear';
+    tradeCamp(state);
+    state.fireFuel = 25;
+    state.hotbar = ['wood', 'stoneAxe', 'cookedMeat', 'torch', 'herbStew'];
+    seedInventory(state, { wood: 8, stone: 6, fiber: 4, cookedMeat: 2, torch: 1 });
+    state.player.x = (48 + 3) * TILE + 24; state.player.y = (48 + 0) * TILE + 24;
+    state.player.hunger = 78; state.player.stamina = 90; state.player.temp = 74;
+    state.camTarget = { x: 48 * TILE + 24, y: 48 * TILE + 24 };
+    placeCreature(state, 'nightStalker', 48 + 7, 48 + 0, 'alert', '?', { faceToPlayer: true, canSee: false, canHear: true, canSmell: false, alertLevel: 0.5 });
+    placeCreature(state, 'wolf', 48 + 8, 48 + 3, 'alert', '?');
+    state.drops.push({ id: 'wood', gx: 48 + 2, gy: 48 + 2, n: 3 });
+    state.drops.push({ id: 'stone', gx: 48 + 1, gy: 48 + 3, n: 2 });
+    state.drops.push({ id: 'fiber', gx: 48, gy: 48 + 4, n: 2 });
+    state.fx.banner = 'FEED THE FIRE — 2 COAL OR 4 WOOD';
+    state.fx.bannerSub = 'Build a wooden wall ring around the campfire.';
+    state.fx.bannerT = 999;
+    state.flags.metStalker = true;
+  },
+  // AFTER — the price, night: 4 wood went into the fire (hotbar x8 -> x4,
+  // fuel 100, player warm by the fire), but the gate is still open and the
+  // stalker came through it — mid-hunt, intent visible (vision cone, scent
+  // trail, HUD intent card), exactly as the game renders a chase.
+  tradeAfter(state) {
+    state.time = 0.85; state.day = 3; state.weather = 'clear';
+    tradeCamp(state);
+    state.fireFuel = 100;
+    state.hotbar = ['wood', 'stoneAxe', 'cookedMeat', 'torch', 'herbStew'];
+    seedInventory(state, { wood: 4, stone: 6, fiber: 4, cookedMeat: 2, torch: 1 });
+    state.player.x = (48 - 1) * TILE + 24; state.player.y = (48 + 1) * TILE + 24;
+    state.player.hunger = 76; state.player.stamina = 86; state.player.temp = 96;
+    state.camTarget = { x: 48 * TILE + 24, y: 48 * TILE + 24 };
+    placeCreature(state, 'nightStalker', 48 + 4, 48 + 0, 'chase', '!', { faceToPlayer: true, canSee: true, canHear: true, canSmell: true, alertLevel: 1, lastSeenPlayer: true });
+    placeCreature(state, 'wolf', 48 + 6, 48 + 3, 'chase', '!');
+    state.drops.push({ id: 'wood', gx: 48 + 2, gy: 48 + 2, n: 3 });
+    state.drops.push({ id: 'stone', gx: 48 + 1, gy: 48 + 3, n: 2 });
+    state.drops.push({ id: 'fiber', gx: 48, gy: 48 + 4, n: 2 });
+    state.fx.banner = 'NIGHT 3 — THEY COME';
+    state.fx.bannerSub = 'Build a wooden wall ring around the campfire.';
+    state.fx.bannerT = 999;
+    state.flags.metStalker = true;
   },
   // Day 7 final-night cover: the late base at its fullest (workstations the
   // camp only earns late: furnace, forge, cookpot, tannery, alchemy), one
