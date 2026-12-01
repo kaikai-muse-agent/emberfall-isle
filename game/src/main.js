@@ -11,7 +11,7 @@ import { advanceClock, phaseOf, isNight } from './clock.js';
 import { rollWeather, weatherTick } from './weather.js';
 import { makeRng } from './rng.js';
 import { RESOURCES, FOODS, RECIPES, BUILDINGS, CREATURES, BIOMES, NIGHTS, EVENTS, UPGRADES, FEATS, SCREENS, COUNTS } from './registries.js';
-import { TECH_NODES, researchTech } from './tech.js';
+import { TECH_NODES, researchTech, ERAS } from './tech.js';
 import { craft, craftableRecipes } from './crafting.js';
 import { eatFood } from './inventory.js';
 import { parseShotParams, autopilot } from './shots/autopilot.js';

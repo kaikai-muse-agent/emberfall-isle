@@ -19,7 +19,6 @@ export function parseShotParams(search) {
 }
 
 export function autopilot(state, params) {
-  if (params.time !== null && !Number.isNaN(params.time)) state.time = params.time;
   if (params.god) {
     state.god = true;
     for (const id of ['wood', 'stone', 'fiber', 'ironOre', 'crystal', 'cookedMeat', 'herbStew', 'emberElixir']) {
@@ -28,6 +27,8 @@ export function autopilot(state, params) {
     state.player.hp = 100; state.player.hunger = 100; state.player.temp = 100;
   }
   if (params.scene) applyScene(state, params.scene);
+  // Scene sets defaults; URL params override them (staging protocol: ?time &zoom &pos win).
+  if (params.time !== null && !Number.isNaN(params.time)) state.time = params.time;
   if (params.pos) {
     state.player.x = params.pos[0]; state.player.y = params.pos[1];
   }

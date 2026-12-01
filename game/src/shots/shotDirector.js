@@ -44,22 +44,29 @@ export const SCENES = {
   // Cover: dusk base defence — 6+ buildings, farm, wall, lanterns, player, HUD,
   // gathered drops, a threat (Night Stalker) closing in with '!' icon.
   camp(state) {
-    state.time = 0.60; state.day = 3; state.weather = 'clear';
+    state.time = 0.66; state.day = 3; state.weather = 'clear';
     campCore(state);
     seedInventory(state, { wood: 24, stone: 18, fiber: 12, cookedMeat: 3, herbStew: 2, torch: 2 });
     state.player.x = (48 - 2) * TILE + 24; state.player.y = (48 + 4) * TILE + 24;
     state.camTarget = { x: 48 * TILE + 24, y: 48 * TILE + 24 };
-    placeCreature(state, 'nightStalker', 48 + 7, 48 + 1, 'chase', '!');
-    placeCreature(state, 'wolf', 48 + 6, 48 + 4, 'chase', '!');
+    // Threats close to the wall (5 tiles out) so they read at contact-sheet size.
+    placeCreature(state, 'nightStalker', 48 + 5, 48 + 1, 'chase', '!');
+    placeCreature(state, 'wolf', 48 + 5, 48 + 4, 'chase', '!');
     placeCreature(state, 'rabbit', 48 - 5, 48 + 5, 'patrol', null);
     state.drops.push({ id: 'wood', gx: 48 - 1, gy: 48 + 3, n: 3 });
     state.drops.push({ id: 'stone', gx: 48 + 1, gy: 48 + 3, n: 2 });
+    state.drops.push({ id: 'fiber', gx: 48, gy: 48 + 4, n: 2 });
+    // Gather moment: the player just picked fiber — real game feedback
+    // (player.js gather path pushes '+N NAME' in #bfe8a0), frozen mid-float.
+    state.floats.push({ x: 48 * TILE + 24, y: (48 + 4) * TILE - 12, text: '+2 FIBER', color: '#bfe8a0', t: 0.3, life: 1.0 });
     state.flags.metStalker = true;
   },
   // Night siege: firelight circle, 3+ nocturnal creatures with glowing eyes, trap, moon.
   night(state) {
     state.time = 0.85; state.day = 4; state.weather = 'clear';
     campCore(state);
+    // Day 4 score 1470: run totals grow with the day (cover Day 3 = 1241).
+    state.stats.gathered = 140; state.stats.crafted = 8; state.stats.built = 26; state.stats.kills = 6; state.stats.nightsSurvived = 3;
     seedInventory(state, { wood: 18, stone: 12, cookedMeat: 2, torch: 3 });
     state.buildings.push({ id: 'spikeTrap', gx: 48 + 5, gy: 48, level: 1, hp: 50 });
     state.player.x = (48 - 1) * TILE + 24; state.player.y = (48 + 1) * TILE + 24;
@@ -68,6 +75,11 @@ export const SCENES = {
     placeCreature(state, 'caveBat', 48 + 5, 48 + 3, 'chase', '!');
     placeCreature(state, 'spider', 48 + 7, 48 + 2, 'alert', '?');
     placeCreature(state, 'wolf', 48 - 6, 48 + 2, 'chase', '!');
+    // Nightfall banner, exactly as the game shows it at dusk (main.js:302-304):
+    // 'NIGHT 4 — THEY COME' + Night 4's real goal text.
+    state.fx.banner = 'NIGHT 4 — THEY COME';
+    state.fx.bannerSub = 'Build a furnace and smelt your first copper ingot.';
+    state.fx.bannerT = 999;
   },
   // Biome exploration: snow edge with exclusive creatures + resources + landmark.
   biome(state) {
@@ -85,6 +97,8 @@ export const SCENES = {
   boss(state) {
     state.time = 0.62; state.day = 6; state.weather = 'clear';
     campCore(state);
+    // Day 6 score 1850: the run's highest so far.
+    state.stats.gathered = 160; state.stats.crafted = 10; state.stats.built = 28; state.stats.kills = 9; state.stats.nightsSurvived = 5;
     seedInventory(state, { ironOre: 8, crystal: 4, emberElixir: 2, cookedMeat: 4 });
     state.player.tool = 'copperAxe';
     state.player.x = (48 - 2) * TILE + 24; state.player.y = (48 + 3) * TILE + 24;
@@ -92,6 +106,10 @@ export const SCENES = {
     placeCreature(state, 'emberGolem', 48 + 4, 48 + 1, 'attack', '!');
     placeCreature(state, 'emberWisp', 48 + 6, 48 - 2, 'chase', '!');
     state.player.swingT = 0.15;
+    // Hit-stop moment: the axe just landed — damage number frozen mid-float,
+    // offset left of the golem so it clears the boss health bar.
+    // Color #ffd23e = the game's real player-dealt damage color (player.js).
+    state.floats.push({ x: (48 + 4) * TILE - 30, y: (48 + 1) * TILE - 40, text: '-16', color: '#ffd23e', t: 0.25, life: 1.1 });
   },
   // Cave layer: glowing ore, cave creatures, light shaft.
   cave(state) {
@@ -107,14 +125,18 @@ export const SCENES = {
   },
   // Storm event: storm night, lightning, warning banner.
   storm(state) {
-    state.time = 0.75; state.day = 4;
+    state.time = 0.75; state.day = 5;
     state.weather = 'storm';
     campCore(state);
+    // Day 5 score 1650: between night (Day 4 = 1470) and boss (Day 6 = 1850).
+    state.stats.gathered = 150; state.stats.crafted = 9; state.stats.built = 27; state.stats.kills = 7; state.stats.nightsSurvived = 4;
     seedInventory(state, { wood: 20, stone: 14, cookedMeat: 3 });
     state.player.x = (48 - 1) * TILE + 24; state.player.y = (48 + 2) * TILE + 24;
     state.camTarget = { x: 48 * TILE + 24, y: 48 * TILE + 24 };
     placeCreature(state, 'wolf', 48 + 6, 48, 'chase', '!');
     placeCreature(state, 'nightStalker', 48 + 7, 48 + 3, 'alert', '?');
+    // The axe just caught the wolf mid-charge — real player-damage float (#ffd23e).
+    state.floats.push({ x: (48 + 6) * TILE - 20, y: 48 * TILE - 18, text: '-10', color: '#ffd23e', t: 0.25, life: 1.1 });
     state.fx.banner = 'STORM NIGHT';
     state.fx.bannerSub = 'Lightning walks the ridge — stay near the fire.';
     state.fx.bannerT = 999;

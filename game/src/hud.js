@@ -123,6 +123,14 @@ function bar(ctx, x, y, label, v, max, color) {
 }
 
 function shortName(id) {
+  // Hotbar slots are 44px at 9px font: full names clip ("Cooked Mea…").
+  // Short labels are abbreviations of the real item names, never new names.
+  const SHORT = {
+    stoneAxe: 'Stone Axe', torch: 'Torch', cookedMeat: 'Cooked', herbStew: 'Herb Stew',
+    healingSalve: 'Salve', emberElixir: 'Elixir', ironOre: 'Iron Ore', crystal: 'Crystal',
+    wood: 'Wood', stone: 'Stone', fiber: 'Fiber', copperAxe: 'Copper Axe',
+  };
+  if (SHORT[id]) return SHORT[id];
   return id.replace(/([A-Z])/g, ' $1').trim().split(' ').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ').slice(0, 10);
 }
 
