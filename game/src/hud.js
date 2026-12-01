@@ -1,6 +1,7 @@
 // EMBERFALL ISLE — HUD: four need bars, clock, hotbar, toasts, boss bar.
 // Same palette + procedural style as the world (palette.js canonical).
 import { clockText, phaseOf } from './clock.js';
+import { STATES } from './ai/fsm.js';
 
 const BAR = { w: 170, h: 12 };
 
@@ -93,6 +94,13 @@ export function drawHUD(ctx, state, vw, vh, t) {
     ctx.restore();
   }
 
+  // AI intent card: the nearest hostile creature that is actively hunting,
+  // read straight off the same fields the FSM/senses write (ai/fsm.js state,
+  // ai/senses.js canSee/canHear/canSmell). Only shows while something is
+  // actually tracking the player, so the card itself is proof the AI runs.
+  const hunter = nearestHunter(state);
+  if (hunter) drawIntentCard(ctx, state, hunter, vw);
+
   // Banner (night warnings, feats).
   if (state.fx.banner && state.fx.bannerT > 0) {
     ctx.save();
@@ -108,6 +116,43 @@ export function drawHUD(ctx, state, vw, vh, t) {
   }
 
   // Screen shake is applied by main via ctx.translate before render; floats drawn in world space.
+}
+
+function nearestHunter(state) {
+  if (!state.creatures) return null;
+  const p = state.player;
+  let best = null, bestD = Infinity;
+  for (const c of state.creatures) {
+    if (c.hp <= 0 || c.hostile === false) continue;
+    if (c.state !== 'alert' && c.state !== 'chase' && c.state !== 'attack') continue;
+    const d = c.distToPlayer !== undefined ? c.distToPlayer : Math.hypot(c.x - p.x, c.y - p.y);
+    if (d < bestD) { bestD = d; best = c; }
+  }
+  return best;
+}
+
+function drawIntentCard(ctx, state, c, vw) {
+  const def = state.creaturesDef && state.creaturesDef[c.id];
+  const name = (def && def.name ? def.name : c.id).toUpperCase();
+  const idx = STATES.indexOf(c.state) + 1;
+  const senses = [];
+  if (c.canSee) senses.push('SEES YOU');
+  if (c.canHear) senses.push('HEARS YOU');
+  if (c.canSmell) senses.push('SMELLS YOU');
+  const senseLine = senses.length ? senses.join(' · ') : 'TRACKING YOU';
+  const w = 280, h = 54, x = vw - w - 12, y = 64;
+  ctx.save();
+  ctx.fillStyle = 'rgba(16,22,38,0.82)';
+  ctx.strokeStyle = '#ff5a1f'; ctx.lineWidth = 1.5;
+  roundRect(ctx, x, y, w, h, 8); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ff5a1f';
+  ctx.font = 'bold 13px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(name + ' — ' + c.state.toUpperCase() + '  ·  ' + idx + '/' + STATES.length, x + 12, y + 21);
+  ctx.fillStyle = '#e8e0c8';
+  ctx.font = '11px sans-serif';
+  ctx.fillText(senseLine, x + 12, y + 40);
+  ctx.restore();
 }
 
 function bar(ctx, x, y, label, v, max, color) {

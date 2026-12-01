@@ -140,6 +140,7 @@ function drawTitleScreen(vw, vh, t) {
   button(ctx, vw / 2 - 110, vh * 0.55, 220, 48, 'BEGIN THE FIRST NIGHT', () => { state.screen = 'game'; ensureAudio(); });
   button(ctx, vw / 2 - 110, vh * 0.55 + 60, 220, 48, 'HOW TO SURVIVE', () => { state.screen = 'howto'; });
   button(ctx, vw / 2 - 110, vh * 0.55 + 120, 220, 48, 'ENDLESS MODE', () => { state.mode = 'endless'; state.screen = 'game'; ensureAudio(); });
+  button(ctx, vw / 2 - 110, vh * 0.55 + 180, 220, 48, 'BESTIARY', () => { state.screen = 'bestiary'; });
 }
 
 function drawHowto(vw, vh) {
@@ -150,7 +151,7 @@ function drawHowto(vw, vh) {
   const lines = [
     'WASD / arrows — move · Mouse click / Space — gather & fight',
     '1–5 — hotbar · Tab — backpack · C — crafting · B — build · T — technology',
-    'F — feats · J — journal · Esc — pause · M — mute',
+    'F — feats · J — journal · L — bestiary · Esc — pause · M — mute',
     'Gather by day. Cook before dark. The campfire\'s light is the only safe ground at night.',
     'Survive 7 nights, then light the Dawn Gate. Or keep going in Endless mode.',
   ];
@@ -232,6 +233,11 @@ function drawJournalScreen(vw, vh) {
   const rows = state.log.slice(-14).map((e) => ({ text: 'Day ' + e.day + ' — ' + e.text, dim: e.kind !== 'event' }));
   if (!rows.length) rows.push({ text: 'No entries yet. The isle is waiting.', dim: true });
   drawListScreen(vw, vh, 'SURVIVAL JOURNAL', rows, () => {});
+}
+
+function drawBestiaryScreen(vw, vh) {
+  const scr = SCREENS.bestiary;
+  if (scr && scr.draw) scr.draw(ctx, vw, vh, state, performance.now() / 1000);
 }
 
 function drawEndScreen(vw, vh, win) {
@@ -409,6 +415,7 @@ function update(state, dt) {
   if (consumePress(state.input, 'KeyT')) state.screen = state.screen === 'techtree' ? 'game' : 'techtree';
   if (consumePress(state.input, 'KeyF')) state.screen = state.screen === 'feats' ? 'game' : 'feats';
   if (consumePress(state.input, 'KeyJ')) state.screen = state.screen === 'journal' ? 'game' : 'journal';
+  if (consumePress(state.input, 'KeyL')) state.screen = state.screen === 'bestiary' ? 'game' : 'bestiary';
   if (consumePress(state.input, 'KeyM')) { /* mute toggle placeholder */ }
   if (state.screen === 'pause' && consumePress(state.input, 'Enter')) state.screen = 'game';
 }
@@ -430,6 +437,7 @@ function draw(state, t) {
   else if (state.screen === 'techtree') { render(ctx, state, vw, vh, t); drawTechScreen(vw, vh); }
   else if (state.screen === 'feats') { render(ctx, state, vw, vh, t); drawFeatsScreen(vw, vh); }
   else if (state.screen === 'journal') { render(ctx, state, vw, vh, t); drawJournalScreen(vw, vh); }
+  else if (state.screen === 'bestiary') { render(ctx, state, vw, vh, t); drawBestiaryScreen(vw, vh); }
   else if (state.screen === 'gameover') drawEndScreen(vw, vh, false);
   else if (state.screen === 'victory') drawEndScreen(vw, vh, true);
   else if (state.screen === 'pause') {
@@ -438,7 +446,8 @@ function draw(state, t) {
     ctx.fillStyle = '#ffd23e'; ctx.font = 'bold 40px sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('PAUSED', vw / 2, vh * 0.35);
     button(ctx, vw / 2 - 110, vh * 0.45, 220, 48, 'RESUME', () => { state.screen = 'game'; });
-    button(ctx, vw / 2 - 110, vh * 0.45 + 60, 220, 48, 'QUIT TO TITLE', () => { state.screen = 'title'; });
+    button(ctx, vw / 2 - 110, vh * 0.45 + 60, 220, 48, 'BESTIARY', () => { state.screen = 'bestiary'; });
+    button(ctx, vw / 2 - 110, vh * 0.45 + 120, 220, 48, 'QUIT TO TITLE', () => { state.screen = 'title'; });
   } else {
     render(ctx, state, vw, vh, t);
     drawHUD(ctx, state, vw, vh, t);

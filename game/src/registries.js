@@ -122,6 +122,7 @@ import * as buildingScreen from './screens/building.js';
 import * as techtreeScreen from './screens/techtree.js';
 import * as featsScreen from './screens/feats.js';
 import * as journalScreen from './screens/journal.js';
+import * as bestiaryScreen from './screens/bestiary.js';
 import * as gameoverScreen from './screens/gameover.js';
 import * as victoryScreen from './screens/victory.js';
 import * as pauseScreen from './screens/pause.js';
@@ -160,7 +161,7 @@ export const NIGHTS = index([night1, night2, night3, night4, night5, night6, nig
 export const EVENTS = index([nightRaid, bossPatrol, stormNight, migration]);
 export const UPGRADES = index([firepit, wallsUp, farmUp, storageUp, forgeUp, kitchenUp, tanneryUp, alchemyUp, beaconUp, trapsUp, beddingUp, wellUp]);
 export const FEATS = index([firstNight, firstCraft, builder10, hunter5, fisher, farmer, explorer, bossSlayer, hoarder, chef, alchemist, nightOwl, survivor7, endless10, fullTech, pacifist]);
-export const SCREENS = index([titleScreen, howtoScreen, gameScreen, inventoryScreen, craftingScreen, buildingScreen, techtreeScreen, featsScreen, journalScreen, gameoverScreen, victoryScreen, pauseScreen]);
+export const SCREENS = index([titleScreen, howtoScreen, gameScreen, inventoryScreen, craftingScreen, buildingScreen, techtreeScreen, featsScreen, journalScreen, bestiaryScreen, gameoverScreen, victoryScreen, pauseScreen]);
 
 export const COUNTS = {
   resources: Object.keys(RESOURCES).length,

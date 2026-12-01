@@ -24,13 +24,20 @@ export function render(ctx, state, vw, vh, t) {
   drawLandmarks(ctx, state, t);
   drawNodes(ctx, state, t);
   drawBuildings(ctx, state, t);
+  ctx.restore();
+  // Weather presses the background layer only: rain/snow fall behind
+  // creatures, the player and the HUD, so the six readability elements
+  // keep full contrast in a storm shot.
+  drawWeatherOverlay(ctx, state, vw, vh, t);
+  ctx.save();
+  ctx.scale(cam.zoom, cam.zoom);
+  ctx.translate(-cam.x, -cam.y);
   drawCreatures(ctx, state, t);
   drawDrops(ctx, state, t);
   drawPlayer(ctx, state, t);
   drawParticlesAndFloats(ctx, state, t);
   ctx.restore();
   drawLighting(ctx, state, vw, vh, sky, t);
-  drawWeatherOverlay(ctx, state, vw, vh, t);
 }
 
 function visibleTiles(state, vw, vh) {
@@ -140,6 +147,18 @@ function drawCreatures(ctx, state, t) {
   for (const c of state.creatures) {
     if (c.hp <= 0) continue;
     const def = defs[c.id];
+    // AI intent, drawn from the same fields the FSM/senses write every tick
+    // (ai/senses.js: canSee/canHear/canSmell/alertLevel; ai/fsm.js: state).
+    // Vision cone: only while the creature is actively hunting and its
+    // senses say it can see the player. Scent trail: only while it is
+    // following a real last-seen position. Both stay faint so the player,
+    // the fire and the six readability elements keep the frame.
+    if ((c.state === 'alert' || c.state === 'chase' || c.state === 'attack') && c.canSee !== false) {
+      drawVisionCone(ctx, c, state);
+    }
+    if ((c.state === 'chase' || c.state === 'attack') && c.lastSeenX !== undefined && c.lastSeenY !== undefined && (c.canSmell || (c.alertLevel || 0) >= 0.5)) {
+      drawScentTrail(ctx, c);
+    }
     ctx.save();
     if (c.flashT > 0) ctx.globalAlpha = 0.55;
     if (def && def.draw) def.draw(ctx, c.x, c.y, t + (c.t || 0), c.state);
@@ -156,6 +175,53 @@ function drawCreatures(ctx, state, t) {
     }
     ctx.restore();
   }
+}
+
+// Translucent sight wedge in the direction the creature is facing
+// (faceX/faceY from senses, else straight at the player it hunts).
+function drawVisionCone(ctx, c, state) {
+  const p = state.player;
+  let dx = (c.faceX !== undefined ? c.faceX : p.x - c.x);
+  let dy = (c.faceY !== undefined ? c.faceY : p.y - c.y);
+  const len = Math.hypot(dx, dy) || 1;
+  dx /= len; dy /= len;
+  const ang = Math.atan2(dy, dx);
+  const half = 0.6;
+  const radius = c.aggroRange || 200;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(c.x, c.y);
+  ctx.arc(c.x, c.y, radius, ang - half, ang + half);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(255,90,31,0.10)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,90,31,0.28)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.restore();
+}
+
+// Dotted scent line from the hunter to the player's last-seen spot.
+function drawScentTrail(ctx, c) {
+  const x0 = c.x, y0 = c.y, x1 = c.lastSeenX, y1 = c.lastSeenY;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,210,62,0.25)';
+  ctx.setLineDash([2, 10]);
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x1, y1);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(255,210,62,0.35)';
+  for (let i = 1; i <= 7; i++) {
+    const px = x0 + (x1 - x0) * (i / 8);
+    const py = y0 + (y1 - y0) * (i / 8);
+    ctx.beginPath();
+    ctx.arc(px, py, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
 function drawDrops(ctx, state, t) {

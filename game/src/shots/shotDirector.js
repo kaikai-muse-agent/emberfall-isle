@@ -33,11 +33,28 @@ function seedInventory(state, items) {
   for (const [id, n] of Object.entries(items)) addItem(state, id, n);
 }
 
-function placeCreature(state, id, gx, gy, cstate, icon) {
-  state.creatures.push({
+function placeCreature(state, id, gx, gy, cstate, icon, intent) {
+  const c = {
     id, gx, gy, x: gx * TILE + 24, y: gy * TILE + 24,
     state: cstate || 'patrol', hp: 50, t: 1.5, icon: icon || null, flashT: 0,
-  });
+  };
+  // AI-intent staging: the same fields ai/senses.js writes live (canSee /
+  // canHear / canSmell / alertLevel / lastSeen + facing). Frozen captures
+  // never run the tick, so the scene seeds the exact values live play
+  // would have produced for a hunter this close to the player.
+  if (intent) {
+    if (intent.faceToPlayer) {
+      const dx = state.player.x - c.x, dy = state.player.y - c.y;
+      const len = Math.hypot(dx, dy) || 1;
+      c.faceX = dx / len; c.faceY = dy / len;
+    }
+    if (intent.canSee !== undefined) c.canSee = intent.canSee;
+    if (intent.canHear !== undefined) c.canHear = intent.canHear;
+    if (intent.canSmell !== undefined) c.canSmell = intent.canSmell;
+    if (intent.alertLevel !== undefined) c.alertLevel = intent.alertLevel;
+    if (intent.lastSeenPlayer) { c.lastSeenX = state.player.x; c.lastSeenY = state.player.y; }
+  }
+  state.creatures.push(c);
 }
 
 export const SCENES = {
@@ -48,9 +65,12 @@ export const SCENES = {
     campCore(state);
     seedInventory(state, { wood: 24, stone: 18, fiber: 12, cookedMeat: 3, herbStew: 2, torch: 2 });
     state.player.x = (48 - 2) * TILE + 24; state.player.y = (48 + 4) * TILE + 24;
+    state.player.hunger = 84; state.player.stamina = 92;
     state.camTarget = { x: 48 * TILE + 24, y: 48 * TILE + 24 };
     // Threats close to the wall (5 tiles out) so they read at contact-sheet size.
-    placeCreature(state, 'nightStalker', 48 + 5, 48 + 1, 'chase', '!');
+    // The stalker is mid-hunt: it sees and smells the player (ai/senses.js
+    // fields), so the vision cone, scent trail and HUD intent card all fire.
+    placeCreature(state, 'nightStalker', 48 + 5, 48 + 1, 'chase', '!', { faceToPlayer: true, canSee: true, canHear: true, canSmell: true, alertLevel: 1, lastSeenPlayer: true });
     placeCreature(state, 'wolf', 48 + 5, 48 + 4, 'chase', '!');
     placeCreature(state, 'rabbit', 48 - 5, 48 + 5, 'patrol', null);
     state.drops.push({ id: 'wood', gx: 48 - 1, gy: 48 + 3, n: 3 });
@@ -70,8 +90,9 @@ export const SCENES = {
     seedInventory(state, { wood: 18, stone: 12, cookedMeat: 2, torch: 3 });
     state.buildings.push({ id: 'spikeTrap', gx: 48 + 5, gy: 48, level: 1, hp: 50 });
     state.player.x = (48 - 1) * TILE + 24; state.player.y = (48 + 1) * TILE + 24;
+    state.player.hunger = 80; state.player.stamina = 88;
     state.camTarget = { x: 48 * TILE + 24, y: 48 * TILE + 24 };
-    placeCreature(state, 'nightStalker', 48 + 6, 48 - 1, 'chase', '!');
+    placeCreature(state, 'nightStalker', 48 + 6, 48 - 1, 'chase', '!', { faceToPlayer: true, canSee: true, canHear: true, canSmell: true, alertLevel: 1, lastSeenPlayer: true });
     placeCreature(state, 'caveBat', 48 + 5, 48 + 3, 'chase', '!');
     placeCreature(state, 'spider', 48 + 7, 48 + 2, 'alert', '?');
     placeCreature(state, 'wolf', 48 - 6, 48 + 2, 'chase', '!');
@@ -102,9 +123,10 @@ export const SCENES = {
     seedInventory(state, { ironOre: 8, crystal: 4, emberElixir: 2, cookedMeat: 4 });
     state.player.tool = 'copperAxe';
     state.player.x = (48 - 2) * TILE + 24; state.player.y = (48 + 3) * TILE + 24;
+    state.player.hunger = 80; state.player.stamina = 90;
     state.camTarget = { x: 48 * TILE + 24, y: 48 * TILE + 24 };
-    placeCreature(state, 'emberGolem', 48 + 4, 48 + 1, 'attack', '!');
-    placeCreature(state, 'emberWisp', 48 + 6, 48 - 2, 'chase', '!');
+    placeCreature(state, 'emberGolem', 48 + 4, 48 + 1, 'attack', '!', { faceToPlayer: true, canSee: true, canHear: true, canSmell: false, alertLevel: 1, lastSeenPlayer: true });
+    placeCreature(state, 'emberWisp', 48 + 6, 48 - 2, 'chase', '!', { faceToPlayer: true, canSee: true, canSmell: false, alertLevel: 0.9, lastSeenPlayer: true });
     state.player.swingT = 0.15;
     // Hit-stop moment: the axe just landed — damage number frozen mid-float,
     // offset left of the golem so it clears the boss health bar.
@@ -132,14 +154,58 @@ export const SCENES = {
     state.stats.gathered = 150; state.stats.crafted = 9; state.stats.built = 27; state.stats.kills = 7; state.stats.nightsSurvived = 4;
     seedInventory(state, { wood: 20, stone: 14, cookedMeat: 3 });
     state.player.x = (48 - 1) * TILE + 24; state.player.y = (48 + 2) * TILE + 24;
+    state.player.hunger = 76; state.player.temp = 82;
     state.camTarget = { x: 48 * TILE + 24, y: 48 * TILE + 24 };
-    placeCreature(state, 'wolf', 48 + 6, 48, 'chase', '!');
+    placeCreature(state, 'wolf', 48 + 6, 48, 'chase', '!', { faceToPlayer: true, canSee: true, canHear: true, canSmell: true, alertLevel: 1, lastSeenPlayer: true });
     placeCreature(state, 'nightStalker', 48 + 7, 48 + 3, 'alert', '?');
     // The axe just caught the wolf mid-charge — real player-damage float (#ffd23e).
     state.floats.push({ x: (48 + 6) * TILE - 20, y: 48 * TILE - 18, text: '-10', color: '#ffd23e', t: 0.25, life: 1.1 });
     state.fx.banner = 'STORM NIGHT';
     state.fx.bannerSub = 'Lightning walks the ridge — stay near the fire.';
     state.fx.bannerT = 999;
+  },
+  // Day 7 final-night cover: the late base at its fullest (workstations the
+  // camp only earns late: furnace, forge, cookpot, tannery, alchemy), one
+  // hunting stalker with its intent on screen, and the real Night 7 banner
+  // (nights/night7.js goalText). Camera pulls in close (shoot at zoom 1.3)
+  // so the core — fire, player, nearest ring — stays large and legible.
+  day7(state) {
+    state.time = 0.68; state.day = 7; state.weather = 'clear';
+    campCore(state);
+    // Late-game density on top of the camp core.
+    state.buildings.push({ id: 'furnace', gx: 48 + 6, gy: 48 - 1, level: 1, hp: 100 });
+    state.buildings.push({ id: 'forge', gx: 48 + 6, gy: 48 + 1, level: 1, hp: 100 });
+    state.buildings.push({ id: 'cookpot', gx: 48 - 5, gy: 48 + 2, level: 1, hp: 100 });
+    state.buildings.push({ id: 'tannery', gx: 48 + 5, gy: 48 + 2, level: 1, hp: 100 });
+    state.buildings.push({ id: 'alchemy', gx: 48 - 5, gy: 48 - 2, level: 1, hp: 100 });
+    state.buildings.push({ id: 'spikeTrap', gx: 48 + 5, gy: 48, level: 1, hp: 50 });
+    // Day 7 score 2230: the run's highest, past boss Day 6 = 1850.
+    state.stats.gathered = 180; state.stats.crafted = 12; state.stats.built = 34; state.stats.kills = 12; state.stats.nightsSurvived = 6;
+    seedInventory(state, { ironOre: 10, crystal: 6, emberElixir: 3, cookedMeat: 5, herbStew: 2 });
+    state.player.tool = 'copperAxe';
+    state.player.x = (48 - 2) * TILE + 24; state.player.y = (48 + 3) * TILE + 24;
+    state.player.hunger = 72; state.player.stamina = 88;
+    state.camTarget = { x: 48 * TILE + 24, y: 48 * TILE + 24 };
+    // Exactly one threat on screen: the stalker, mid-hunt, intent visible.
+    placeCreature(state, 'nightStalker', 48 + 5, 48 + 1, 'chase', '!', { faceToPlayer: true, canSee: true, canHear: true, canSmell: true, alertLevel: 1, lastSeenPlayer: true });
+    state.drops.push({ id: 'wood', gx: 48 - 1, gy: 48 + 3, n: 3 });
+    state.drops.push({ id: 'stone', gx: 48 + 1, gy: 48 + 3, n: 2 });
+    state.drops.push({ id: 'fiber', gx: 48, gy: 48 + 4, n: 2 });
+    state.fx.banner = 'NIGHT 7 — THE LAST NIGHT';
+    state.fx.bannerSub = 'Hold the camp until dawn on the seventh night. Win.';
+    state.fx.bannerT = 999;
+    state.flags.metStalker = true;
+  },
+  // Bestiary screen staging: a full camp behind the log, all 12 creatures
+  // met in the wild so the log reads complete.
+  bestiary(state) {
+    state.time = 0.66; state.day = 7; state.weather = 'clear';
+    campCore(state);
+    state.stats.gathered = 180; state.stats.crafted = 12; state.stats.built = 34; state.stats.kills = 12; state.stats.nightsSurvived = 6;
+    seedInventory(state, { ironOre: 10, crystal: 6, emberElixir: 3, cookedMeat: 5, herbStew: 2 });
+    state.player.x = (48 - 2) * TILE + 24; state.player.y = (48 + 3) * TILE + 24;
+    state.camTarget = { x: 48 * TILE + 24, y: 48 * TILE + 24 };
+    state.creaturesSeen = 12;
   },
   // Tech tree density shot: god mode, everything unlocked (UI screen handled by main).
   tech(state) {
